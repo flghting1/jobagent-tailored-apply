@@ -4,6 +4,64 @@ Job Agent is an Agent-native job-search product. Its open-source CLI connects re
 
 The cloud turns the resume into a recruiter-side 36-dimension candidate profile, creates profile-driven search plans, classifies every deduplicated job into signed `selected / review / rejected` results with reasons and risks, and generates evidence-grounded personalized greetings where the platform supports them. The CLI verifies those official results before delivery.
 
+# JobAgent Tailored Application Enhancement
+
+A JD-aware tailored application enhancement for AgentMesh JobAgent.
+
+This project extends the original JobAgent workflow so that discovered jobs can be analyzed against a candidate profile, then transformed into:
+
+- a personalized application message
+- a tailored resume summary
+- an application summary for review and delivery
+
+It also adds a read-only preview CLI for verifying the final message selection logic before sending.
+
+## Why this enhancement
+
+The original workflow can review and deliver jobs, but it does not natively focus on tailoring application content to each JD.
+
+This enhancement adds a practical personalization layer:
+
+- analyze existing job fields against a candidate profile
+- extract job keywords and match signals
+- generate tailored application content
+- carry tailored fields through review artifacts
+- prioritize tailored content during delivery
+- provide a preview command to inspect the final outbound message safely
+
+## Highlights
+
+- **JD-aware analysis**
+  - Computes `match_score`
+  - Extracts `jd_keywords`
+  - Summarizes `strengths` and `gaps`
+  - Produces `tailor_reason`
+
+- **Tailored application content**
+  - Generates `tailored_message`
+  - Generates `tailored_resume_text`
+  - Generates `application_summary`
+
+- **Integrated into discovery/review flow**
+  - Tailored fields are persisted into review JSON
+  - Review output becomes directly usable for human inspection and delivery
+
+- **Delivery priority enhancement**
+  - Final outbound message selection now follows:
+    - `tailored_message > cloud_greeting > greeting`
+
+- **Safe preview CLI**
+  - Added a read-only command to verify what message would actually be used without triggering platform send workflow
+
+## End-to-end flow
+
+```text
+Discovered job item
+  -> JD/profile analysis
+  -> tailored content generation
+  -> review JSON persistence
+  -> preview final outbound message
+  -> delivery prefers tailored_message
 It supports four independent recruiting-platform workflows:
 
 1. Boss直聘
