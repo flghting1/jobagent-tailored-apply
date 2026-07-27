@@ -4,6 +4,7 @@ Job Agent is an Agent-native job-search product. Its open-source CLI connects re
 
 The cloud turns the resume into a recruiter-side 36-dimension candidate profile, creates profile-driven search plans, classifies every deduplicated job into signed `selected / review / rejected` results with reasons and risks, and generates evidence-grounded personalized greetings where the platform supports them. The CLI verifies those official results before delivery.
 
+> Showcase enhancement in this fork: JD-aware tailored application preview, resume tailoring, and delivery-side personalized message prioritization.
 ## JobAgent Tailored Application Enhancement
 
 A JD-aware tailored application enhancement for AgentMesh JobAgent.
