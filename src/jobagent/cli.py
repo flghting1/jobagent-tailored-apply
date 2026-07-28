@@ -81,12 +81,12 @@ def build_parser() -> argparse.ArgumentParser:
     platforms_sub = platforms.add_subparsers(dest="platforms_command", required=True)
     platforms_sub.add_parser("status")
     health = platforms_sub.add_parser("health")
-    health.add_argument("--platform", choices=["boss", "liepin", "zhilian", "51job"])
+    health.add_argument("--platform", choices=["boss", "liepin", "zhilian"])
 
     browser = sub.add_parser("browser", help="Inspect the dedicated browser without navigation")
     browser_sub = browser.add_subparsers(dest="browser_command", required=True)
     diagnose = browser_sub.add_parser("diagnose")
-    diagnose.add_argument("--platform", required=True, choices=["boss", "liepin", "zhilian", "51job"])
+    diagnose.add_argument("--platform", required=True, choices=["boss", "liepin", "zhilian"])
 
     update = sub.add_parser("update", help="Check signed client release policy")
     update.add_subparsers(dest="update_command", required=True).add_parser("check")
@@ -99,19 +99,18 @@ def build_parser() -> argparse.ArgumentParser:
     round_sub.add_parser("start")
     round_sub.add_parser("status")
     round_audit = round_sub.add_parser("audit")
-    round_audit.add_argument("--platform", choices=["boss", "liepin", "zhilian", "51job"])
+    round_audit.add_argument("--platform", choices=["boss", "liepin", "zhilian"])
     round_audit.add_argument("--recent", "-n", type=int, default=20)
     round_audit.add_argument("--details", action="store_true")
     round_audit.add_argument("--failures-only", action="store_true")
     round_skip = round_sub.add_parser("skip")
-    round_skip.add_argument("--platform", required=True, choices=["boss", "liepin", "zhilian", "51job"])
+    round_skip.add_argument("--platform", required=True, choices=["boss", "liepin", "zhilian"])
     round_skip.add_argument("--confirm-skip", action="store_true")
 
     for platform, display in (
         ("boss", "Boss直聘"),
         ("liepin", "猎聘"),
         ("zhilian", "智联招聘"),
-        ("51job", "前程无忧 / 51Job"),
     ):
         platform_parser = sub.add_parser(platform, help=display)
         platform_sub = platform_parser.add_subparsers(dest="platform_command", required=True)
@@ -528,6 +527,21 @@ def _login(platform: str, args: argparse.Namespace) -> dict[str, Any]:
             },
         )
 
+    if platform == "liepin":
+        from jobagent.platforms.liepin.session import LiepinSessionGuide
+
+        guide = LiepinSessionGuide()
+    elif platform == "zhilian":
+        from jobagent.platforms.zhilian.session import ZhilianSessionGuide
+
+        guide = ZhilianSessionGuide()
+    else:
+        return {
+            "ok": False,
+            "error": "unsupported_platform",
+            "platform": platform,
+            "message": f"Unsupported platform for login flow: {platform}",
+       }
     if platform == "liepin":
         from jobagent.platforms.liepin.session import LiepinSessionGuide
 

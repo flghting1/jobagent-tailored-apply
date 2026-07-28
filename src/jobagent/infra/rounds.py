@@ -7,7 +7,7 @@ from typing import Any
 
 from jobagent.infra.state import current_round_path, rounds_dir, save_json, load_json
 
-DEFAULT_PLATFORM_ORDER = ["boss", "liepin", "zhilian", "51job"]
+DEFAULT_PLATFORM_ORDER = ["boss", "liepin", "zhilian"]
 TERMINAL_PLATFORM_STATUSES = {"completed", "skipped_this_round"}
 ROUND_SCHEMA_VERSION = 2
 DELIVERY_POLICY = {

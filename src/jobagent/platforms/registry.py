@@ -101,27 +101,6 @@ _PLATFORMS: tuple[PlatformInfo, ...] = (
         notes="Discover plus verified resume submission; personalized messages are not supported.",
     ),
     PlatformInfo(
-        key="51job",
-        display_name="前程无忧 / 51Job",
-        status="available",
-        capabilities=[
-            "login",
-            "discover",
-            "apply_review",
-            "apply_send",
-            "audit",
-        ],
-        delivery_contract=DeliveryContract(
-            action="resume_submit",
-            resume_source="platform_account_resume",
-            personalized_message="unsupported",
-            message_max_chars=None,
-            success_evidence=["platform_delivery_confirmation"],
-            unsupported_behaviors=["web_personalized_message_send", "web_chat"],
-        ),
-        notes="Discover plus verified resume submission; web chat remains a mobile QR handoff.",
-    ),
-    PlatformInfo(
         key="linkedin",
         display_name="LinkedIn",
         status="dropped",
@@ -133,8 +112,6 @@ _PLATFORMS: tuple[PlatformInfo, ...] = (
 _ALIASES = {
     "": "boss",
     "zhipin": "boss",
-    "job51": "51job",
-    "51": "51job",
 }
 
 
