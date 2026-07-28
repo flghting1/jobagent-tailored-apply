@@ -741,16 +741,60 @@ def _dispatch(args: argparse.Namespace) -> dict[str, Any]:
         )
     if platform == "boss" and args.platform_command == "greet":
         if args.greet_command == "preview":
-            from jobagent.application.review import review_decision
+            from pathlib import Path
+            import json
 
-            assert_platform_turn(platform)
-            return review_decision(
-                platform,
-                input_path=args.input,
-                promoted_ids=args.promote,
-                confirm_promote=args.confirm_promote,
-                output_path=args.output,
+        input_path = args.input
+        if not input_path:
+            return {
+                "ok": False,
+                "error": "input_required",
+                "message": "Preview requires --input pointing to a reviewed decision file.",
+            }
+
+        path = Path(input_path)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        jobs = list(data.get("send_candidates", []))
+
+        items = []
+        for job in jobs:
+            tailored_message = str(job.get("tailored_message") or "")
+            cloud_greeting = str(job.get("cloud_greeting") or "")
+            greeting = str(job.get("greeting") or "")
+
+            if tailored_message.strip():
+                source = "tailored_message"
+                final_message = tailored_message
+            elif cloud_greeting.strip():
+                source = "cloud_greeting"
+                final_message = cloud_greeting
+            elif greeting.strip():
+                source = "greeting"
+                final_message = greeting
+            else:
+                source = "none"
+                final_message = ""
+
+            items.append(
+                {
+                    "title": job.get("title") or job.get("name"),
+                    "source": source,
+                    "tailored_message_present": bool(tailored_message.strip()),
+                    "cloud_greeting_present": bool(cloud_greeting.strip()),
+                    "greeting_present": bool(greeting.strip()),
+                    "final_message": final_message,
+                    "tailored_resume_text": job.get("tailored_resume_text"),
+                    "application_summary": job.get("application_summary"),
+                }
             )
+
+        return {
+            "ok": True,
+            "platform": platform,
+            "input": str(path),
+            "count": len(items),
+            "items": items,
+        }
     else:
         if args.apply_command == "review":
             from jobagent.application.review import review_decision
