@@ -115,11 +115,15 @@ class ZhilianSessionGuide:
           const snippet = bodyText.slice(0, 800);
           const loginRequired = /passport|login/.test(href)
             || /登录[/]注册|请登录|扫码登录|验证码登录|手机验证码|安全验证|滑块/.test(title + '\\n' + snippet);
+          const authenticatedUi = Array.from(document.querySelectorAll('a,button')).some((element) =>
+            /\\u9000\\u51fa|\\u4e2a\\u4eba\\u4e2d\\u5fc3|\\u6211\\u7684\\u7b80\\u5386|\\u6c42\\u804c\\u7ba1\\u7406/.test(element.innerText || '')
+          );
           return JSON.stringify({
             ok: true,
             url: href,
             title,
             loginRequired,
+            authenticatedUi,
             bodySnippet: snippet
           });
         })()
@@ -137,13 +141,17 @@ class ZhilianSessionGuide:
             )
 
         login_required = bool(data.get("loginRequired"))
+        authenticated_ui = bool(data.get("authenticatedUi"))
         return ZhilianSessionStatus(
             ok=True,
-            logged_in=not login_required,
+            logged_in=authenticated_ui and not login_required,
             login_required=login_required,
             url=str(data.get("url", "")),
             title=str(data.get("title", "")),
-            evidence={"bodySnippet": data.get("bodySnippet", "")},
+            evidence={
+                "bodySnippet": data.get("bodySnippet", ""),
+                "authenticatedUi": authenticated_ui,
+            },
         )
 
 

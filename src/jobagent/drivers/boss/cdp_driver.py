@@ -60,7 +60,24 @@ class CDPBossDriver(BossActionDriver):
         )
         ws_url = target["webSocketDebuggerUrl"]
         self.cdp.connect(ws_url)
+        self._restore_visible_window()
         self.current_platform = target_platform
+
+    def _restore_visible_window(self) -> None:
+        """Restore the dedicated Chrome window when it is minimized or hidden."""
+        try:
+            window = self.cdp.send("Browser.getWindowForTarget") or {}
+            window_id = window.get("windowId")
+            if window_id is not None:
+                self.cdp.send(
+                    "Browser.setWindowBounds",
+                    {"windowId": window_id, "bounds": {"windowState": "normal"}},
+                )
+            self.cdp.send("Page.bringToFront")
+        except Exception:
+            # Window management is best effort; page automation remains usable
+            # when a platform denies foreground control.
+            pass
 
     def _ensure_connected_for_url(self, url: str) -> str:
         target_platform = platform_for_url(url) or self.platform

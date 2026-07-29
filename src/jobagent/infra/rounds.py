@@ -8,6 +8,7 @@ from typing import Any
 from jobagent.infra.state import current_round_path, rounds_dir, save_json, load_json
 
 DEFAULT_PLATFORM_ORDER = ["boss", "liepin", "zhilian"]
+RETIRED_PLATFORM_KEYS = {"51job"}
 TERMINAL_PLATFORM_STATUSES = {"completed", "skipped_this_round"}
 ROUND_SCHEMA_VERSION = 2
 DELIVERY_POLICY = {
@@ -97,10 +98,36 @@ def start_new_round() -> dict[str, Any]:
 
 
 def _migrate_round(state: dict[str, Any]) -> dict[str, Any]:
-    if state.get("schema_version") == ROUND_SCHEMA_VERSION:
-        return state
-    migrated = migrate_round_payload(state)
-    save_round(migrated)
+    migrated = (
+        dict(state)
+        if state.get("schema_version") == ROUND_SCHEMA_VERSION
+        else migrate_round_payload(state)
+    )
+    raw_order = migrated.get("platform_order") or DEFAULT_PLATFORM_ORDER
+    order = [
+        str(platform)
+        for platform in raw_order
+        if str(platform) in DEFAULT_PLATFORM_ORDER
+    ]
+    if not order:
+        order = list(DEFAULT_PLATFORM_ORDER)
+    platforms = migrated.get("platforms")
+    if not isinstance(platforms, dict):
+        platforms = {}
+    cleaned_platforms = {
+        platform: value
+        for platform, value in platforms.items()
+        if platform in DEFAULT_PLATFORM_ORDER
+    }
+    for platform in order:
+        cleaned_platforms.setdefault(platform, {"status": "pending"})
+    migrated["platform_order"] = order
+    migrated["platforms"] = cleaned_platforms
+    migrated["schema_version"] = ROUND_SCHEMA_VERSION
+    if migrated != state:
+        migrated.setdefault("migration", {})
+        migrated["migration"].update({"retired_platforms": sorted(RETIRED_PLATFORM_KEYS)})
+        save_round(migrated)
     return migrated
 
 

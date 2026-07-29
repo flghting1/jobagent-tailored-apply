@@ -94,16 +94,7 @@ jobagent zhilian audit
 
 ## 51Job
 
-```bash
-jobagent 51job login --check
-jobagent 51job discover
-jobagent 51job apply review
-```
-
-```bash
-jobagent 51job apply send
-jobagent 51job audit
-```
+51Job is retained only for legacy compatibility and is not part of active rounds.
 
 猎聘 must verify both the account resume and the exact signed personalized greeting. A platform default introduction is not the personalized greeting. 智联 and 51Job submit the account resume only; the 51Job web chat entry is a QR handoff and is not used by this flow.
 

@@ -79,7 +79,6 @@ Resume profile
   -> Boss Discover / signed review / automatic selected delivery / audit
   -> Liepin Discover / signed review / automatic selected delivery / audit
   -> Zhilian Discover / signed review / automatic selected delivery / audit
-  -> 51Job Discover / signed review / automatic selected delivery / audit
   -> completed round
 ```
 
@@ -203,13 +202,7 @@ jobagent zhilian audit
 
 ### 前程无忧 / 51Job
 
-```bash
-jobagent 51job login
-jobagent 51job discover
-jobagent 51job apply review
-jobagent 51job apply send
-jobagent 51job audit
-```
+51Job is retained only for legacy compatibility and is not part of active rounds.
 
 猎聘 completes two verified actions for every selected job: it sends the resume associated with the user's platform account and then sends the signed personalized greeting generated from the resume profile and job. A platform-owned default introduction does not count as the personalized greeting. 智联招聘 and 51Job remain resume-submit workflows; on 51Job, the web chat entry is a mobile QR handoff.
 
