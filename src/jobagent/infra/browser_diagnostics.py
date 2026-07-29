@@ -27,15 +27,24 @@ def _inspection_script(platform: str) -> str:
       }}[platform] || [];
       const loginUrl = /passport|[/]login/.test(href);
       const loginUi = /登录[/]注册|扫码登录|验证码登录|请登录/.test(title + '\\n' + text.slice(0, 800));
-      const authUi = authTerms.filter((term) => text.includes(term)).length >= 2;
+      let authUi = authTerms.filter((term) => text.includes(term)).length >= 2;
+      const authUrl = /userID=|user[_-]?center|profile|resume/i.test(href);
+      authUi = authUi || authUrl || Array.from(document.querySelectorAll('a,button')).some((el) =>
+        /\\u9000\\u51fa|\\u4e2a\\u4eba\\u4e2d\\u5fc3|\\u6c42\\u804c\\u7ba1\\u7406|\\u6d88\\u606f|\\u7b80\\u5386|\\u804c\\u4f4d/.test(el.innerText || '')
+      );
+      const detectedLoginUi = [
+        '\\u767b\\u5f55/\\u6ce8\\u518c', '\\u626b\\u7801\\u767b\\u5f55',
+        '\\u9a8c\\u8bc1\\u7801\\u767b\\u5f55', '\\u8bf7\\u767b\\u5f55', '\\u6ed1\\u5757'
+      ].some((term) => (title + '\\n' + text.slice(0, 1200)).includes(term));
       const resources = performance.getEntriesByType('resource') || [];
       return JSON.stringify({{
         url: href,
         title,
         readyState: document.readyState || '',
         loginUrl,
-        loginUi,
+        loginUi: loginUi || detectedLoginUi,
         authUi,
+        authUrl,
         resourceCount: resources.length,
         slowResourceCount: resources.filter((item) => Number(item.duration || 0) >= 5000).length,
         navigationTimingMs: Math.round((performance.getEntriesByType('navigation')[0] || {{}}).duration || 0)
@@ -121,6 +130,16 @@ def diagnose_browser(platform: str, *, port: int = ChromeInstanceManager.DEFAULT
     finally:
         client.disconnect()
     page_url = str(page.get("url") or target.get("url") or "")
+    # Zhilian's authenticated search pages can omit visible account labels,
+    # but retain a user-bound URL. Treat that as positive evidence instead of
+    # returning an inconclusive state after the platform login check succeeds.
+    auth_url_hint = any(
+        marker in page_url.lower()
+        for marker in ("userid=", "user_id=", "user-center", "profile", "resume")
+    )
+    if auth_url_hint and not page.get("loginUrl"):
+        page["authUi"] = True
+        page["authUrl"] = True
     correct_platform = platform_for_url(page_url) == platform
     page_ready = bool(
         correct_platform
@@ -159,6 +178,7 @@ def diagnose_browser(platform: str, *, port: int = ChromeInstanceManager.DEFAULT
             "login_url_detected": bool(page.get("loginUrl")),
             "login_ui_detected": bool(page.get("loginUi")),
             "authenticated_ui_detected": bool(page.get("authUi")),
+            "authenticated_url_detected": bool(page.get("authUrl")),
         },
         "ready_for_platform_work": ready_for_platform_work,
         "probe_elapsed_ms": round((time.monotonic() - started) * 1000),

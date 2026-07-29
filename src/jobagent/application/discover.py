@@ -11,6 +11,7 @@ from jobagent.infra.discovery_state import (
     clear_pending_decision,
     load_pending_decision,
     save_manifest,
+    save_candidates,
     save_pending_decision,
 )
 from jobagent.infra.diagnostics import emit_stage, progress_heartbeat

@@ -215,6 +215,36 @@ def test_legacy_round_is_migrated_to_four_platform_pending_state(monkeypatch, tm
     assert json.loads(current_path.read_text(encoding="utf-8"))["schema_version"] == 2
 
 
+def test_schema_v2_round_drops_retired_platform_from_active_workflow(monkeypatch, tmp_path):
+    current_path = tmp_path / "current_round.json"
+    rounds_path = tmp_path / "rounds"
+    current_path.write_text(
+        json.dumps(
+            {
+                "schema_version": 2,
+                "round_id": "round-with-retired-platform",
+                "status": "active",
+                "platform_order": ["boss", "liepin", "zhilian", "51job"],
+                "platforms": {
+                    "boss": {"status": "completed"},
+                    "liepin": {"status": "pending"},
+                    "zhilian": {"status": "pending"},
+                    "51job": {"status": "pending"},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(rounds, "current_round_path", lambda: current_path)
+    monkeypatch.setattr(rounds, "rounds_dir", lambda: rounds_path)
+
+    workflow = rounds.round_status()
+
+    assert workflow["platform_order"] == ["boss", "liepin", "zhilian"]
+    assert workflow["remaining_platforms"] == ["liepin", "zhilian"]
+    assert "51job" not in workflow["platforms"]
+
+
 def test_auto_driver_reports_cdp_failure_without_switching_browser_profiles(monkeypatch):
     fallback_used = False
 

@@ -133,6 +133,27 @@ def test_login_status_does_not_override_explicit_api_logout(monkeypatch):
     assert driver.check_login_status() is False
 
 
+def test_restore_visible_window_restores_and_activates_cdp_window():
+    class WindowCDP(FakeCDP):
+        def send(self, method, params=None):
+            self.send_calls.append((method, params))
+            if method == "Browser.getWindowForTarget":
+                return {"windowId": 7}
+            return {}
+
+    driver = CDPBossDriver.__new__(CDPBossDriver)
+    driver.cdp = WindowCDP({})
+
+    driver._restore_visible_window()
+
+    assert ("Browser.getWindowForTarget", None) in driver.cdp.send_calls
+    assert (
+        "Browser.setWindowBounds",
+        {"windowId": 7, "bounds": {"windowState": "normal"}},
+    ) in driver.cdp.send_calls
+    assert ("Page.bringToFront", None) in driver.cdp.send_calls
+
+
 def test_exec_js_surfaces_cdp_errors():
     class BrokenCDP:
         connected = True

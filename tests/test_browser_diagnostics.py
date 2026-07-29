@@ -121,3 +121,42 @@ def test_browser_diagnose_reports_missing_platform_tab_without_creating_one(monk
     assert result["status"] == "platform_tab_missing"
     assert result["browser_launched"] is False
     assert result["next_suggested"] == "jobagent liepin login --check"
+
+
+def test_browser_diagnose_accepts_user_bound_authenticated_url(monkeypatch):
+    class UserBoundClient(_FakeClient):
+        def evaluate(self, _script, timeout=5):
+            return {
+                "result": {
+                    "value": json.dumps(
+                        {
+                            "url": "https://www.zhaopin.com/?userID=1250391280",
+                            "title": "Zhilian jobs",
+                            "readyState": "complete",
+                            "loginUrl": False,
+                            "loginUi": False,
+                            "authUi": False,
+                        }
+                    )
+                }
+            }
+
+    monkeypatch.setattr("jobagent.infra.browser_diagnostics.find_chrome", lambda: "/chrome")
+    monkeypatch.setattr(
+        "jobagent.infra.browser_diagnostics.list_targets",
+        lambda _port: [
+            {
+                "id": "zhilian-1",
+                "type": "page",
+                "url": "https://www.zhaopin.com/?userID=1250391280",
+                "webSocketDebuggerUrl": "ws://127.0.0.1/devtools/page/zhilian-1",
+            }
+        ],
+    )
+    monkeypatch.setattr("jobagent.infra.browser_diagnostics.CDPClient", UserBoundClient)
+
+    result = diagnose_browser("zhilian")
+
+    assert result["login"]["state"] == "authenticated"
+    assert result["login"]["authenticated_url_detected"] is True
+    assert result["ready_for_platform_work"] is True

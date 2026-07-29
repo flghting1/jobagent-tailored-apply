@@ -16,7 +16,19 @@ _UPDATE_RESUME_ENV = "JOBAGENT_UPDATE_RESUME"
 
 
 def _print(payload: Any, *, stream=None) -> None:
-    print(json.dumps(payload, ensure_ascii=False, indent=2), file=stream or sys.stdout)
+    output = stream or sys.stdout
+    text = json.dumps(payload, ensure_ascii=False, indent=2)
+    try:
+        output.write(text + "\n")
+    except UnicodeEncodeError:
+        # Windows consoles using a legacy code page cannot encode every
+        # Unicode status character. Preserve readable text and escape only
+        # characters that the active stream encoding cannot represent.
+        encoding = getattr(output, "encoding", None) or "utf-8"
+        fallback = text.encode(encoding, errors="backslashreplace").decode(
+            encoding, errors="replace"
+        )
+        output.write(fallback + "\n")
 
 
 def _add_login(parser: argparse.ArgumentParser) -> None:
@@ -753,11 +765,11 @@ def _dispatch(args: argparse.Namespace) -> dict[str, Any]:
             details=args.details,
             failures_only=args.failures_only,
         )
-    if platform == "boss" and args.platform_command == "greet":
-        if args.greet_command == "preview":
-            from pathlib import Path
-            import json
-
+    if (
+        platform == "boss"
+        and args.platform_command == "greet"
+        and args.greet_command == "preview"
+    ):
         input_path = args.input
         if not input_path:
             return {
@@ -768,6 +780,14 @@ def _dispatch(args: argparse.Namespace) -> dict[str, Any]:
 
         path = Path(input_path)
         data = json.loads(path.read_text(encoding="utf-8"))
+        review_file = None
+        if "send_candidates" not in data and isinstance(data.get("manifest"), dict):
+            from jobagent.application.review import review_decision
+
+            reviewed = review_decision(platform, input_path=str(path))
+            review_file = str(reviewed["review_file"])
+            path = Path(review_file)
+            data = json.loads(path.read_text(encoding="utf-8"))
         jobs = list(data.get("send_candidates", []))
 
         items = []
@@ -806,10 +826,11 @@ def _dispatch(args: argparse.Namespace) -> dict[str, Any]:
             "ok": True,
             "platform": platform,
             "input": str(path),
+            "review_file": review_file,
             "count": len(items),
             "items": items,
         }
-    else:
+    elif not (platform == "boss" and args.platform_command == "greet"):
         if args.apply_command == "review":
             from jobagent.application.review import review_decision
 
@@ -823,9 +844,6 @@ def _dispatch(args: argparse.Namespace) -> dict[str, Any]:
             )
 
         if args.apply_command == "preview":
-            from pathlib import Path
-            import json
-
             input_path = args.input
             if not input_path:
                 return {
